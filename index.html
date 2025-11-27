@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Skeleton Knight</title>
+
+<style>
+body {
+    margin: 0;
+    background: #111;
+    color: white;
+    font-family: Arial, sans-serif;
+    text-align: center;
+}
+
+.hidden { display: none; }
+
+canvas {
+    background: #222;
+    width: 100%;
+    height: 60vh;
+}
+
+.menu button {
+    display: block;
+    margin: 10px auto;
+    padding: 10px;
+    width: 200px;
+    background: #444;
+    color: white;
+    border: none;
+    border-radius: 8px;
+}
+
+#controls {
+    position: fixed;
+    bottom: 0;
+    width: 100%;
+}
+
+#controls button {
+    width: 60px;
+    height: 60px;
+    margin: 5px;
+    font-size: 25px;
+    border-radius: 6px;
+    border: none;
+    background: #555;
+    color: white;
+}
+
+#loadingScreen {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: black;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+</style>
+
+</head>
+
+<body>
+
+<!-- Pantalla de carga -->
+<div id="loadingScreen">
+    <h1>Cargando...</h1>
+</div>
+
+<!-- MENÚ PRINCIPAL -->
+<div id="mainMenu" class="menu hidden">
+    <h1>Skeleton Knight</h1>
+    <button onclick="showLevels()">Jugar</button>
+    <button onclick="showSkins()">Atuendos</button>
+</div>
+
+<!-- MENÚ DE NIVELES -->
+<div id="levelMenu" class="menu hidden">
+    <h2>Selecciona nivel</h2>
+    <button onclick="startGame(1)">Nivel 1</button>
+    <button onclick="startGame(2)">Nivel 2</button>
+    <button onclick="startGame(3)">Nivel 3</button>
+    <button onclick="startGame(4)">Nivel 4</button>
+    <button onclick="startGame(5)">Nivel 5 (Jefe)</button>
+    <button onclick="backToMenu()">Volver</button>
+</div>
+
+<!-- MENÚ DE ATUENDOS -->
+<div id="skinMenu" class="menu hidden">
+    <h2>Atuendos</h2>
+    <button onclick="selectSkin('normal')">Esqueleto normal</button>
+    <button onclick="selectSkin('moto')">Motociclista</button>
+    <button onclick="selectSkin('casual')">Casual</button>
+    <button onclick="selectSkin('ninja')">Ninja</button>
+    <button onclick="selectSkin('militar')">Militar</button>
+    <button onclick="selectSkin('mago')">Mago</button>
+    <button onclick="backToMenu()">Volver</button>
+</div>
+
+<!-- JUEGO -->
+<canvas id="gameCanvas" class="hidden"></canvas>
+
+<!-- BOTONES TÁCTILES -->
+<div id="controls" class="hidden">
+    <button id="btnUp">▲</button>
+    <button id="btnLeft">◀</button>
+    <button id="btnRight">▶</button>
+    <button id="btnDown">▼</button>
+    <button id="btnShoot">●</button>
+    <button id="btnWeapon">⚔</button>
+</div>
+
+<script>
+let canvas = document.getElementById("gameCanvas");
+let ctx = canvas.getContext("2d");
+
+let currentSkin = "normal";
+let player = { x: 50, y: 50, hp: 100, weapon: 1 };
+let enemies = [];
+let level = 1;
+let gameRunning = false;
+
+function resizeCanvas() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight * 0.6;
+}
+resizeCanvas();
+window.onresize = resizeCanvas;
+
+// Pantalla de carga
+setTimeout(() => {
+    document.getElementById("loadingScreen").classList.add("hidden");
+    document.getElementById("mainMenu").classList.remove("hidden");
+}, 1500);
+
+// Menús
+function showLevels() {
+    hideMenus();
+    document.getElementById("levelMenu").classList.remove("hidden");
+}
+function showSkins() {
+    hideMenus();
+    document.getElementById("skinMenu").classList.remove("hidden");
+}
+function backToMenu() {
+    hideMenus();
+    document.getElementById("mainMenu").classList.remove("hidden");
+}
+function hideMenus() {
+    document.querySelectorAll(".menu").forEach(m => m.classList.add("hidden"));
+}
+
+// Selección de atuendo
+function selectSkin(skin) {
+    currentSkin = skin;
+    alert("Atuendo seleccionado: " + skin);
+}
+
+// Iniciar juego
+function startGame(lvl) {
+    level = lvl;
+    gameRunning = true;
+    hideMenus();
+
+    document.getElementById("gameCanvas").classList.remove("hidden");
+    document.getElementById("controls").classList.remove("hidden");
+
+    player.hp = 100;
+    enemies = [];
+
+    if (level === 5) {
+        enemies.push({ x: 300, y: 100, hp: 300, boss: true });
+    } else {
+        for (let i = 0; i < level * 3; i++) {
+            enemies.push({ x: 100 + i * 60, y: 100, hp: 40 });
+        }
+    }
+
+    gameLoop();
+}
+
+// Jugador
+function drawPlayer() {
+    ctx.fillStyle = "white";
+    ctx.beginPath();
+    ctx.arc(player.x, player.y, 20, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "cyan";
+    ctx.font = "20px Arial";
+    ctx.fillText(currentSkin, player.x - 20, player.y - 30);
+}
+
+// Enemigos
+function drawEnemies() {
+    enemies.forEach(e => {
+        ctx.fillStyle = e.boss ? "red" : "green";
+        ctx.fillRect(e.x, e.y, 40, 40);
+    });
+}
+
+// Barra de vida
+function drawHP() {
+    ctx.fillStyle = "red";
+    ctx.fillRect(10, 10, player.hp * 2, 20);
+
+    ctx.strokeStyle = "white";
+    ctx.strokeRect(10, 10, 200, 20);
+}
+
+// Controles táctiles
+let dir = { up: false, down: false, left: false, right: false };
+
+document.getElementById("btnUp").ontouchstart = () => dir.up = true;
+document.getElementById("btnUp").ontouchend = () => dir.up = false;
+
+document.getElementById("btnDown").ontouchstart = () => dir.down = true;
+document.getElementById("btnDown").ontouchend = () => dir.down = false;
+
+document.getElementById("btnLeft").ontouchstart = () => dir.left = true;
+document.getElementById("btnLeft").ontouchend = () => dir.left = false;
+
+document.getElementById("btnRight").ontouchstart = () => dir.right = true;
+document.getElementById("btnRight").ontouchend = () => dir.right = false;
+
+// Disparo
+document.getElementById("btnShoot").onclick = shoot;
+function shoot() {
+    enemies.forEach(e => {
+        e.hp -= player.weapon === 1 ? 20 : 40;
+    });
+    enemies = enemies.filter(e => e.hp > 0);
+
+    if (enemies.length === 0) {
+        alert("Nivel completado!");
+        backToMenu();
+    }
+}
+
+// Cambiar arma
+document.getElementById("btnWeapon").onclick = () => {
+    player.weapon = player.weapon === 1 ? 2 : 1;
+};
+
+// Movimiento
+function updatePlayer() {
+    if (dir.up) player.y -= 4;
+    if (dir.down) player.y += 4;
+    if (dir.left) player.x -= 4;
+    if (dir.right) player.x += 4;
+}
+
+function drawBackground() {
+    ctx.fillStyle = "#222";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+}
+
+// Ciclo del juego
+function gameLoop() {
+    if (!gameRunning) return;
+
+    drawBackground();
+    updatePlayer();
+    drawPlayer();
+    drawEnemies();
+    drawHP();
+
+    requestAnimationFrame(gameLoop);
+}
+</script>
+
+</body>
+</html>
